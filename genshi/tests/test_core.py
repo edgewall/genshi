@@ -106,6 +106,13 @@ class MarkupTestCase(unittest.TestCase):
         assert type(markup) is Markup
         self.assertEqual('&lt;br/&gt;<b>bar</b>', markup)
 
+    def test_escape_bool_raises(self):
+        class Lazy(object):
+            def __bool__(self):
+                raise ValueError('not loaded')
+            __nonzero__ = __bool__
+        self.assertRaises(ValueError, Markup.escape, Lazy())
+
     def test_mod(self):
         markup = Markup('<b>%s</b>') % '&'
         assert type(markup) is Markup

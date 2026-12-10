@@ -324,11 +324,16 @@ Markup_escape(PyTypeObject* type, PyObject *args, PyObject *kwds)
     static char *kwlist[] = {"text", "quotes", 0};
     PyObject *text = NULL;
     char quotes = 1;
+    int is_empty;
 
     if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|b", kwlist, &text, &quotes)) {
         return NULL;
     }
-    if (PyObject_Not(text)) {
+    is_empty = PyObject_Not(text);
+    if (is_empty < 0) {
+        return NULL;
+    }
+    if (is_empty) {
         args = PyTuple_New(0);
         if (args == NULL)
             return NULL;

@@ -91,6 +91,16 @@ class MarkupTestCase(unittest.TestCase):
         assert type(markup) is Markup
         self.assertEqual('', markup)
 
+    def test_escape_lone_surrogates(self):
+        # e.g. file names decoded with the "surrogateescape" error handler
+        markup = escape(u'<\udcff & \ud83d\ude00>')
+        assert type(markup) is Markup
+        self.assertEqual(u'&lt;\udcff &amp; \ud83d\ude00&gt;', markup)
+        markup = escape(u'\udcff.txt')
+        self.assertEqual(u'\udcff.txt', markup)
+        markup = Markup(u'<b>%s</b>') % u'\udcff&'
+        self.assertEqual(u'<b>\udcff&amp;</b>', markup)
+
     def test_add_str(self):
         markup = Markup('<b>foo</b>') + '<br/>'
         assert type(markup) is Markup

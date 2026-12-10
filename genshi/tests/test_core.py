@@ -80,6 +80,14 @@ class MarkupTestCase(unittest.TestCase):
         assert type(markup) is Markup
         self.assertEqual('&lt;b&gt;"&amp;"&lt;/b&gt;', markup)
 
+    def test_escape_html_method_raises(self):
+        class Fragment(object):
+            def __html__(self):
+                raise ValueError('cannot render')
+        self.assertRaises(ValueError, escape, Fragment())
+        self.assertRaises(ValueError, Markup('<b>%s</b>').__mod__, Fragment())
+        self.assertRaises(ValueError, Markup('<br />').join, [Fragment()])
+
     def test_unescape_markup(self):
         string = '<b>"&"</b>'
         markup = Markup.escape(string)

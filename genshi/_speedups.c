@@ -72,6 +72,9 @@ escape(PyObject *text, int quotes)
     }
     if (PyObject_HasAttrString(text, "__html__")) {
         ret = PyObject_CallMethod(text, "__html__", NULL);
+        if (ret == NULL) {
+            return NULL;
+        }
         args = PyTuple_New(1);
         if (args == NULL) {
             Py_DECREF(ret);
@@ -184,6 +187,9 @@ escape(PyObject *text, int quotes)
     }
     if (PyObject_HasAttrString(text, "__html__")) {
         ret = PyObject_CallMethod(text, "__html__", NULL);
+        if (ret == NULL) {
+            return NULL;
+        }
         args = PyTuple_New(1);
         if (args == NULL) {
             Py_DECREF(ret);

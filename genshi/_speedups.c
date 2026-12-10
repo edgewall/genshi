@@ -200,10 +200,25 @@ escape(PyObject *text, int quotes)
         return NULL;
     }
     Py_ssize_t utf8_len;
+    PyObject *encoded = NULL;
     const char *utf8 = PyUnicode_AsUTF8AndSize(in, &utf8_len);
     if (utf8 == NULL) {
-        Py_DECREF(in);
-        return NULL;
+        /* Strings with lone surrogates (e.g. file names decoded with
+           "surrogateescape") have no UTF-8 representation; encode them
+           with "surrogatepass" so they are kept unchanged like in the
+           Python implementation. */
+        if (!PyErr_ExceptionMatches(PyExc_UnicodeEncodeError)) {
+            Py_DECREF(in);
+            return NULL;
+        }
+        PyErr_Clear();
+        encoded = PyUnicode_AsEncodedString(in, "utf-8", "surrogatepass");
+        if (encoded == NULL) {
+            Py_DECREF(in);
+            return NULL;
+        }
+        utf8 = PyBytes_AS_STRING(encoded);
+        utf8_len = PyBytes_GET_SIZE(encoded);
     }
 
     /* First we need to figure out how long the escaped string will be */
@@ -220,6 +235,7 @@ escape(PyObject *text, int quotes)
 
     /* Do we need to escape anything at all? */
     if (!inn) {
+        Py_XDECREF(encoded);
         args = PyTuple_New(1);
         if (args == NULL) {
             Py_DECREF((PyObject *) in);
@@ -233,6 +249,7 @@ escape(PyObject *text, int quotes)
 
     char *buffer = (char*)PyMem_Malloc(len);
     if (buffer == NULL) {
+        Py_XDECREF(encoded);
         Py_DECREF(in);
         return NULL;
     }
@@ -277,9 +294,10 @@ escape(PyObject *text, int quotes)
         inp++;
     }
 
+    Py_XDECREF(encoded);
     Py_DECREF(in);
 
-    PyObject *out = PyUnicode_FromStringAndSize(buffer, len);
+    PyObject *out = PyUnicode_DecodeUTF8(buffer, len, "surrogatepass");
     PyMem_Free(buffer);
     if (out == NULL) {
         return NULL;

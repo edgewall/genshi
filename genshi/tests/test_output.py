@@ -459,6 +459,19 @@ class HTMLSerializerTestCase(unittest.TestCase):
         self.assertEqual(
             '<script>/**/if (1 < 2) { alert("Doh"); }/**/</script>', output)
 
+    def test_style_cdata_not_escaped(self):
+        text = '<style><![CDATA[html > body { display: none; }]]></style>'
+        output = XML(text).render(HTMLSerializer, encoding=None)
+        self.assertEqual('<style>html > body { display: none; }</style>',
+                         output)
+
+    def test_style_cdata_not_escaped_without_whitespace_stripping(self):
+        text = '<style><![CDATA[html > body { display: none; }]]></style>'
+        output = XML(text).render(HTMLSerializer, encoding=None,
+                                  strip_whitespace=False)
+        self.assertEqual('<style>html > body { display: none; }</style>',
+                         output)
+
     def test_html5_doctype(self):
         stream = HTML(u'<html></html>')
         output = stream.render(HTMLSerializer, doctype=DocType.HTML5,

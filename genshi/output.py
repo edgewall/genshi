@@ -454,7 +454,7 @@ class HTMLSerializer(XHTMLSerializer):
         :note: Changed in 0.6: The `cache` parameter was added
         """
         super(HTMLSerializer, self).__init__(doctype, False)
-        self.filters = [EmptyTagFilter()]
+        self.filters = [EmptyTagFilter(), _strip_cdata]
         if strip_whitespace:
             self.filters.append(WhitespaceFilter(self._PRESERVE_SPACE,
                                                  self._NOESCAPE_ELEMS))
@@ -583,6 +583,18 @@ class TextSerializer(object):
                 if strip_markup and type(data) is Markup:
                     data = data.striptags().stripentities()
                 yield text_type(data)
+
+
+def _strip_cdata(stream):
+    """Remove the delimiters of CDATA sections from the stream.
+
+    HTML has no CDATA sections, so the `HTMLSerializer` does not emit the
+    delimiters. Dropping the events here keeps the rest of the pipeline from
+    treating the enclosed text as literal markup.
+    """
+    for event in stream:
+        if event[0] is not START_CDATA and event[0] is not END_CDATA:
+            yield event
 
 
 class EmptyTagFilter(object):

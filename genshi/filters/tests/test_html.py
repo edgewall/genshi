@@ -549,6 +549,18 @@ class HTMLSanitizerTestCase(unittest.TestCase):
         html = HTML(u'<div style="top:EXPRESSION(alert())">XSS</div>')
         self.assertEqual('<div>XSS</div>', text_type(html | StyleSanitizer()))
 
+    def test_sanitize_expression_split_by_multiline_comment(self):
+        # A comment containing a line break is still a comment, so the tokens
+        # around it are joined just like for a single line comment
+        html = HTML(u'<div style="top:e/*\n*/xpression(alert())">XSS</div>')
+        self.assertEqual('<div>XSS</div>', text_type(html | StyleSanitizer()))
+        # The line break can be written as a character reference
+        html = HTML(u'<div style="top:e/*&#10;*/xpression(alert())">XSS</div>')
+        self.assertEqual('<div>XSS</div>', text_type(html | StyleSanitizer()))
+        # or as a CSS escape
+        html = HTML(u'<div style="top:e/*\\A */xpression(alert())">XSS</div>')
+        self.assertEqual('<div>XSS</div>', text_type(html | StyleSanitizer()))
+
     def test_sanitize_url_with_javascript(self):
         html = HTML(u'<div style="background-image:url(javascript:alert())">'
                     u'XSS</div>')

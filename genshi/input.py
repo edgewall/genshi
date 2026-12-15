@@ -309,6 +309,7 @@ class HTMLParser(html_parser.HTMLParser, object):
         self.encoding = encoding
         self._queue = []
         self._open_tags = []
+        self._open_tag_counts = {}
 
     def parse(self):
         """Generator that parses the HTML source, yielding markup events.
@@ -377,13 +378,23 @@ class HTMLParser(html_parser.HTMLParser, object):
             self._enqueue(END, QName(tag))
         else:
             self._open_tags.append(tag)
+            tagname = tag.lower()
+            self._open_tag_counts[tagname] = \
+                self._open_tag_counts.get(tagname, 0) + 1
 
     def handle_endtag(self, tag):
         if tag not in self._EMPTY_ELEMS:
+            tagname = tag.lower()
+            if not self._open_tag_counts.get(tagname):
+                # Ignore an end tag that doesn't match any open element,
+                # instead of closing all of them. The counts are kept so
+                # that this stays O(1) for deeply nested documents
+                return
             while self._open_tags:
                 open_tag = self._open_tags.pop()
+                self._open_tag_counts[open_tag.lower()] -= 1
                 self._enqueue(END, QName(open_tag))
-                if open_tag.lower() == tag.lower():
+                if open_tag.lower() == tagname:
                     break
 
     def handle_data(self, text):

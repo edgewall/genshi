@@ -438,6 +438,11 @@ class HTMLSanitizerTestCase(unittest.TestCase):
                   u'phish</object>safe</div>')
         self.assertEqual('<div>safe</div>', (xml | HTMLSanitizer()).render())
 
+    def test_sanitize_remove_unsafe_elem_with_unmatched_end_tag(self):
+        html = HTML(u'<div><iframe></i>'
+                    u'<a href="http://example.org/">phish</a></iframe></div>')
+        self.assertEqual('<div/>', (html | HTMLSanitizer()).render())
+
     def test_sanitize_remove_onclick_attr(self):
         html = HTML(u'<div onclick=\'alert("foo")\' />')
         self.assertEqual('<div/>', (html | HTMLSanitizer()).render())

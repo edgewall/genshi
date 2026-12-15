@@ -168,6 +168,18 @@ bar</elem>'''
         self.assertEqual(Stream.TEXT, kind)
         self.assertEqual(u'\xa0', data)
 
+    def test_unmatched_end_tag(self):
+        text = u'<div><b>foo</i>bar</b></div>'
+        events = list(HTMLParser(StringIO(text)))
+        self.assertEqual([
+            (Stream.START, QName('div')),
+            (Stream.START, QName('b')),
+            (Stream.TEXT, u'foobar'),
+            (Stream.END, QName('b')),
+            (Stream.END, QName('div')),
+        ], [(kind, data[0] if kind is Stream.START else data)
+            for kind, data, pos in events])
+
     def test_processing_instruction(self):
         text = u'<?php echo "Foobar" ?>'
         events = list(HTMLParser(StringIO(text)))

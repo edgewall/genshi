@@ -541,6 +541,21 @@ class HTMLSanitizerTestCase(unittest.TestCase):
         html = HTML(u'<IMG SRC=\'jav&#x09;ascript:alert("foo");\'>')
         self.assertEqual('<img/>', (html | HTMLSanitizer()).render())
 
+    def test_sanitize_remove_cite_and_longdesc_javascript(self):
+        html = HTML(u'<blockquote cite=\'javascript:alert("foo")\'>bar'
+                    '</blockquote>')
+        self.assertEqual('<blockquote>bar</blockquote>',
+                          (html | HTMLSanitizer()).render())
+        html = HTML(u'<q cite=\'javascript:alert("foo")\'>bar</q>')
+        self.assertEqual('<q>bar</q>', (html | HTMLSanitizer()).render())
+        html = HTML(u'<img longdesc=\'javascript:alert("foo")\'>')
+        self.assertEqual('<img/>', (html | HTMLSanitizer()).render())
+        # URIs using a safe scheme are left alone
+        html = HTML(u'<blockquote cite="http://example.org/">bar'
+                    '</blockquote>')
+        self.assertEqual('<blockquote cite="http://example.org/">bar'
+                          '</blockquote>', (html | HTMLSanitizer()).render())
+
     def test_sanitize_expression(self):
         html = HTML(u'<div style="top:expression(alert())">XSS</div>')
         self.assertEqual('<div>XSS</div>', text_type(html | StyleSanitizer()))

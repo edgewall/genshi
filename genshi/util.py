@@ -202,14 +202,22 @@ def stripentities(text, keepxmlentities=False):
     
     >>> stripentities('1 &lt; 2 &hellip;', keepxmlentities=True)
     '1 &lt; 2 \u2026'
+    
+    That also applies when those characters are written as numeric references:
+    
+    >>> stripentities('1 &#60; 2 &#x26; 3', keepxmlentities=True)
+    '1 &#60; 2 &#38; 3'
     """
     def _replace_entity(match):
         if match.group(1): # numeric entity
             ref = match.group(1)
-            if ref.startswith('x'):
+            if ref[0] in 'xX':
                 ref = int(ref[1:], 16)
             else:
                 ref = int(ref, 10)
+            if keepxmlentities and ref in (0x26, 0x27, 0x3e, 0x3c, 0x22):
+                # &amp;, &apos;, &gt;, &lt; and &quot;
+                return '&#%d;' % ref
             return unichr(ref)
         else: # character entity
             ref = match.group(2)

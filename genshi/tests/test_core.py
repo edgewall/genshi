@@ -164,6 +164,17 @@ class MarkupTestCase(unittest.TestCase):
         assert type(markup) is Markup
         self.assertEqual('&amp; j', markup)
 
+    def test_stripentities_keepxml_numeric(self):
+        markup = Markup('&#60;b&#62; &#x3c;i&#x3e; &#X26; &#34; &#39;') \
+                 .stripentities(keepxmlentities=True)
+        assert type(markup) is Markup
+        self.assertEqual('&#60;b&#62; &#60;i&#62; &#38; &#34; &#39;', markup)
+
+    def test_stripentities_uppercase_hex(self):
+        markup = Markup('&#X6A;').stripentities()
+        assert type(markup) is Markup
+        self.assertEqual('j', markup)
+
     def test_striptags_empty(self):
         markup = Markup('<br />').striptags()
         assert type(markup) is Markup

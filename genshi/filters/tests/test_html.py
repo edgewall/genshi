@@ -454,6 +454,18 @@ class HTMLSanitizerTestCase(unittest.TestCase):
         xml = XML(u'<div><?x ><img src="x" onerror="alert(1)"?></div>')
         self.assertEqual('<div/>', (xml | HTMLSanitizer()).render())
 
+    def test_sanitize_remove_doctype_and_xml_decl(self):
+        xml = XML(u'<?xml version="1.0" encoding="ISO-8859-1"?>'
+                  u'<!DOCTYPE div PUBLIC "-//X//DTD//EN" '
+                  u'"https://evil.example/x.dtd"><div>hi</div>')
+        self.assertEqual('<div>hi</div>',
+                         (xml | HTMLSanitizer()).render('html'))
+        xml = XML(u'<?xml version="1.0" encoding="ISO-8859-1"?>'
+                  u'<!DOCTYPE div SYSTEM "https://evil.example/x.dtd">'
+                  u'<div>hi</div>')
+        self.assertEqual('<div>hi</div>',
+                         (xml | HTMLSanitizer()).render('xml'))
+
     def test_sanitize_remove_cdata_section(self):
         xml = XML(u'<div><![CDATA[<script>alert("Foo")</script>]]></div>')
         escaped = '<div>&lt;script&gt;alert("Foo")&lt;/script&gt;</div>'

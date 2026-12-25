@@ -201,6 +201,17 @@ class XMLSerializerTestCase(unittest.TestCase):
         output = XML(text).render(XMLSerializer, encoding=None)
         self.assertEqual(text, output)
 
+    def test_attr_name_with_invalid_chars(self):
+        stream = Stream([
+            (Stream.START, (QName('p'), Attrs([
+                (QName('x onload=alert(1) y'), 'z'),
+                (QName('class'), 'c')
+            ])), (None, -1, -1)),
+            (Stream.END, QName('p'), (None, -1, -1))
+        ])
+        output = stream.render(XMLSerializer, encoding=None)
+        self.assertEqual('<p class="c"/>', output)
+
 
 class XHTMLSerializerTestCase(unittest.TestCase):
 
@@ -377,6 +388,17 @@ class XHTMLSerializerTestCase(unittest.TestCase):
                                strip_whitespace=False)
         self.assertEqual('<foo>&amp;hellip;</foo><bar>&hellip;</bar>', output)
 
+    def test_attr_name_with_invalid_chars(self):
+        stream = Stream([
+            (Stream.START, (QName('p'), Attrs([
+                (QName('x onload=alert(1) y'), 'z'),
+                (QName('class'), 'c')
+            ])), (None, -1, -1)),
+            (Stream.END, QName('p'), (None, -1, -1))
+        ])
+        output = stream.render(XHTMLSerializer, encoding=None)
+        self.assertEqual('<p class="c"></p>', output)
+
 
 class HTMLSerializerTestCase(unittest.TestCase):
 
@@ -447,6 +469,17 @@ class HTMLSerializerTestCase(unittest.TestCase):
         output = stream.render(HTMLSerializer, doctype=DocType.HTML5,
                                encoding=None)
         self.assertEqual('<!DOCTYPE html>\n<html></html>', output)
+
+    def test_attr_name_with_invalid_chars(self):
+        stream = Stream([
+            (Stream.START, (QName('p'), Attrs([
+                (QName('x onload=alert(1) y'), 'z'),
+                (QName('class'), 'c')
+            ])), (None, -1, -1)),
+            (Stream.END, QName('p'), (None, -1, -1))
+        ])
+        output = stream.render(HTMLSerializer, encoding=None)
+        self.assertEqual('<p class="c"></p>', output)
 
 
 class EmptyTagFilterTestCase(unittest.TestCase):

@@ -1101,9 +1101,8 @@ class MessageBuffer(object):
         :param pos: the position of the event in the source
         """
         if kind is SUB:
-            # The order needs to be +1 because a new START kind event will
-            # happen and we we need to wrap those events into our custom kind(s)
-            order = self.stack[-1] + 1
+            # Attach directives to the next element, including later siblings.
+            order = self.order
             subdirectives, substream = data
             # Store the directives that should be applied after translation
             self.subdirectives.setdefault(order, []).extend(subdirectives)
@@ -1189,6 +1188,13 @@ class MessageBuffer(object):
                 # part of the translation can be processed.
                 events = [(TEXT, "", (None, -1, -1))]
             parts_counter[order].pop()
+            # A parent can have empty translated segments between its children.
+            if parts_counter[order]:
+                closing = []
+                while events and events[-1][0] in (END, SUB_END):
+                    closing.insert(0, events.pop())
+                if closing:
+                    self.events[order].insert(0, closing)
 
             for event in events:
                 if event[0] is SUB_START:

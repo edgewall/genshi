@@ -518,6 +518,45 @@ class MsgDirectiveTestCase(unittest.TestCase):
           <p>Für Details siehe bitte <a href="help.html"><em>Hilfeseite</em></a>.</p>
         </html>""", tmpl.generate().render())
 
+    def test_translate_adjacent_nested_siblings(self):
+        cases = [
+            ('<ul><li>First</li><li>Second</li></ul>',
+             '[1:[2:First][3:Second]]',
+             '[1:[2:Premier][3:Deuxieme]]',
+             '<ul><li>Premier</li><li>Deuxieme</li></ul>'),
+            ('<ul><li>First</li><li>Second</li><li>Third</li></ul>',
+             '[1:[2:First][3:Second][4:Third]]',
+             '[1:[4:Troisieme][2:Premier][3:Deuxieme]]',
+             '<ul><li>Troisieme</li><li>Premier</li><li>Deuxieme</li></ul>'),
+            ('<ul><li><b>First</b><i>Second</i></li><li>Third</li></ul>',
+             '[1:[2:[3:First][4:Second]][5:Third]]',
+             '[1:[2:[3:Premier][4:Deuxieme]][5:Troisieme]]',
+             '<ul><li><b>Premier</b><i>Deuxieme</i></li>'
+             '<li>Troisieme</li></ul>'),
+            ('<p><br/><br/></p>', '[1:[2:][3:]]', '[1:[2:][3:]]',
+             '<p><br/><br/></p>'),
+        ]
+        for source, msgid, translated, expected in cases:
+            tmpl = MarkupTemplate(
+                '<div xmlns:i18n="http://genshi.edgewall.org/i18n" '
+                'i18n:msg="">' + source + '</div>')
+            translator = Translator(lambda msg: {msgid: translated}[msg])
+            translator.setup(tmpl)
+            self.assertEqual('<div>' + expected + '</div>',
+                             tmpl.generate().render(encoding=None))
+
+    def test_translate_adjacent_nested_siblings_with_directives(self):
+        tmpl = MarkupTemplate("""<div
+            xmlns:py="http://genshi.edgewall.org/"
+            xmlns:i18n="http://genshi.edgewall.org/i18n"
+            i18n:msg=""><ul><li py:attrs="{'class': 'one'}">First</li><li
+            py:attrs="{'class': 'two'}">Second</li></ul></div>""")
+        translator = Translator(lambda msg: '[1:[2:Premier][3:Deuxieme]]')
+        translator.setup(tmpl)
+        self.assertEqual('<div><ul><li class="one">Premier</li>'
+                         '<li class="two">Deuxieme</li></ul></div>',
+                         tmpl.generate().render(encoding=None))
+
     def test_extract_i18n_msg_label_with_nested_input(self):
         tmpl = MarkupTemplate("""<html xmlns:py="http://genshi.edgewall.org/"
             xmlns:i18n="http://genshi.edgewall.org/i18n">

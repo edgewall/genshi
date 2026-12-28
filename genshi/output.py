@@ -80,6 +80,13 @@ def get_serializer(method='xml', **kwargs):
     return method(**kwargs)
 
 
+# Neither HTML nor XML allows white space, quotes, "/", "<", "=" or ">" in an
+# attribute name, so such a name cannot be written to a start tag: escaping it
+# would change the name, and writing it as is would be read as further
+# attributes.
+_INVALID_ATTR_NAME = re.compile(u'[\u0000-\u0020"\'/<=>\u007f]').search
+
+
 def _prepare_cache(use_cache=True):
     """Prepare a private token serialization cache.
 
@@ -250,6 +257,8 @@ class XMLSerializer(object):
                 tag, attrib = data
                 buf = ['<', tag]
                 for attr, value in attrib:
+                    if not attr or _INVALID_ATTR_NAME(attr):
+                        continue
                     buf += [' ', attr, '="', escape(value), '"']
                 buf.append(kind is EMPTY and '/>' or '>')
                 yield _emit(kind, data, Markup(''.join(buf)))
@@ -362,6 +371,8 @@ class XHTMLSerializer(XMLSerializer):
                 tag, attrib = data
                 buf = ['<', tag]
                 for attr, value in attrib:
+                    if not attr or _INVALID_ATTR_NAME(attr):
+                        continue
                     if attr in boolean_attrs:
                         value = attr
                     elif attr == 'xml:lang' and 'lang' not in attrib:
@@ -492,6 +503,8 @@ class HTMLSerializer(XHTMLSerializer):
                 tag, attrib = data
                 buf = ['<', tag]
                 for attr, value in attrib:
+                    if not attr or _INVALID_ATTR_NAME(attr):
+                        continue
                     if attr in boolean_attrs:
                         if value:
                             buf += [' ', attr]

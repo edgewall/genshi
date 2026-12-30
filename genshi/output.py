@@ -104,6 +104,21 @@ def _prepare_cache(use_cache=True):
     return _emit, _get, cache
 
 
+def _escape_cdata(text):
+    """Split any ``]]>`` in the given text over two CDATA sections.
+
+    Text inside a CDATA section is written out verbatim, so a ``]]>`` in it
+    would end the section early.
+
+    :param text: the text that is written inside a CDATA section
+    :return: the text with any ``]]>`` split up, so that it stays part of the
+             character data
+    """
+    if ']]>' not in text:
+        return text
+    return Markup(text.replace(']]>', ']]]]><![CDATA[>'))
+
+
 class DocType(object):
     """Defines a number of commonly used DOCTYPE declarations as constants."""
 
@@ -241,6 +256,8 @@ class XMLSerializer(object):
             stream = filter_(stream)
         for kind, data, pos in stream:
             if kind is TEXT and isinstance(data, Markup):
+                if in_cdata:
+                    data = _escape_cdata(data)
                 yield data
                 continue
             cached = _get((kind, data))
@@ -259,7 +276,7 @@ class XMLSerializer(object):
 
             elif kind is TEXT:
                 if in_cdata:
-                    yield _emit(kind, data, data)
+                    yield _emit(kind, data, _escape_cdata(data))
                 else:
                     yield _emit(kind, data, escape(data, quotes=False))
 
@@ -352,6 +369,8 @@ class XHTMLSerializer(XMLSerializer):
             stream = filter_(stream)
         for kind, data, pos in stream:
             if kind is TEXT and isinstance(data, Markup):
+                if in_cdata:
+                    data = _escape_cdata(data)
                 yield data
                 continue
             cached = _get((kind, data))
@@ -383,7 +402,7 @@ class XHTMLSerializer(XMLSerializer):
 
             elif kind is TEXT:
                 if in_cdata:
-                    yield _emit(kind, data, data)
+                    yield _emit(kind, data, _escape_cdata(data))
                 else:
                     yield _emit(kind, data, escape(data, quotes=False))
 

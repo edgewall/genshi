@@ -94,6 +94,23 @@ class XMLSerializerTestCase(unittest.TestCase):
         output = stream.render(XMLSerializer, encoding=None)
         self.assertEqual('<?python x = 2?>', output)
 
+    def test_cdata_end_marker_in_text(self):
+        loc = (None, -1, -1)
+        stream = Stream([(Stream.START, (QName('div'), Attrs()), loc),
+                         (Stream.START_CDATA, None, loc),
+                         (Stream.TEXT, ']]><p>foo</p>', loc),
+                         (Stream.END_CDATA, None, loc),
+                         (Stream.END, QName('div'), loc)])
+        expected = '<div><![CDATA[]]]]><![CDATA[><p>foo</p>]]></div>'
+        self.assertEqual(expected, stream.render(XMLSerializer,
+                                                 encoding=None))
+        self.assertEqual(expected, stream.render(XMLSerializer,
+                                                 strip_whitespace=False,
+                                                 encoding=None))
+        self.assertEqual(']]><p>foo</p>', ''.join([
+            data for kind, data, pos in XML(expected) if kind is Stream.TEXT
+        ]))
+
     def test_nested_default_namespaces(self):
         stream = Stream([
             (Stream.START_NS, ('', 'http://example.org/'), (None, -1, -1)),
@@ -285,6 +302,20 @@ class XHTMLSerializerTestCase(unittest.TestCase):
         /*]]>*/</style>"""
         output = XML(text).render(XHTMLSerializer, encoding=None)
         self.assertEqual(text, output)
+
+    def test_cdata_end_marker_in_text(self):
+        loc = (None, -1, -1)
+        stream = Stream([(Stream.START, (QName('div'), Attrs()), loc),
+                         (Stream.START_CDATA, None, loc),
+                         (Stream.TEXT, ']]><p>foo</p>', loc),
+                         (Stream.END_CDATA, None, loc),
+                         (Stream.END, QName('div'), loc)])
+        expected = '<div><![CDATA[]]]]><![CDATA[><p>foo</p>]]></div>'
+        self.assertEqual(expected, stream.render(XHTMLSerializer,
+                                                 encoding=None))
+        self.assertEqual(expected, stream.render(XHTMLSerializer,
+                                                 strip_whitespace=False,
+                                                 encoding=None))
 
     def test_embedded_svg(self):
         text = """<html xmlns="http://www.w3.org/1999/xhtml" xmlns:svg="http://www.w3.org/2000/svg">

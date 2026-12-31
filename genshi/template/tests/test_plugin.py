@@ -53,6 +53,14 @@ class MarkupTemplateEnginePluginTestCase(unittest.TestCase):
         self.assertRaises(ConfigurationError, MarkupTemplateEnginePlugin,
                           options={'genshi.max_cache_size': 'thirty'})
 
+    def test_init_with_allow_exec_option(self):
+        plugin = MarkupTemplateEnginePlugin()
+        self.assertEqual(True, plugin.loader.allow_exec)
+        plugin = MarkupTemplateEnginePlugin(options={
+            'genshi.allow_exec': 'no',
+        })
+        self.assertEqual(False, plugin.loader.allow_exec)
+
     def test_init_with_output_options(self):
         plugin = MarkupTemplateEnginePlugin(options={
             'genshi.default_encoding': 'iso-8859-15',

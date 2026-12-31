@@ -247,6 +247,21 @@ class NewTextTemplateTestCase(unittest.TestCase):
         42
         """, tmpl.generate().render(encoding=None))
 
+    def test_allow_exec_false(self):
+        self.assertRaises(TemplateSyntaxError, NewTextTemplate,
+                          "{% python\nbar = 42\n%}", allow_exec=False)
+
+    def test_allow_exec_false_on_loader(self):
+        file1 = open(os.path.join(self.dirname, 'tmpl1.txt'), 'wb')
+        try:
+            file1.write(u"{% python\nbar = 42\n%}".encode("utf-8"))
+        finally:
+            file1.close()
+
+        loader = TemplateLoader([self.dirname], allow_exec=False)
+        self.assertRaises(TemplateSyntaxError, loader.load, 'tmpl1.txt',
+                          cls=NewTextTemplate)
+
     def test_include(self):
         file1 = open(os.path.join(self.dirname, 'tmpl1.txt'), 'wb')
         try:
